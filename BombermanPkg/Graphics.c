@@ -142,3 +142,48 @@ BOOLEAN RectsIntersect(CONST RECT *a, CONST RECT *b)
   return a->x < b->x + b->w && b->x < a->x + a->w &&
          a->y < b->y + b->h && b->y < a->y + a->h;
 }
+
+VOID DrawSaveNotice(RENDERER *renderer, CONST CHAR8 *message)
+{
+  static CONST UINT8 glyphs[26][7] = {
+    ['A' - 'A'] = { 14, 17, 17, 31, 17, 17, 17 },
+    ['D' - 'A'] = { 30, 17, 17, 17, 17, 17, 30 },
+    ['E' - 'A'] = { 31, 16, 16, 30, 16, 16, 31 },
+    ['F' - 'A'] = { 31, 16, 16, 30, 16, 16, 16 },
+    ['I' - 'A'] = { 31,  4,  4,  4,  4,  4, 31 },
+    ['L' - 'A'] = { 16, 16, 16, 16, 16, 16, 31 },
+    ['N' - 'A'] = { 17, 25, 21, 19, 17, 17, 17 },
+    ['O' - 'A'] = { 14, 17, 17, 17, 17, 17, 14 },
+    ['S' - 'A'] = { 15, 16, 16, 14,  1,  1, 30 },
+    ['V' - 'A'] = { 17, 17, 17, 17, 17, 10,  4 },
+  };
+  CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL background = { 24, 20, 18, 0 };
+  CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL foreground = { 255, 255, 255, 0 };
+  int length = 0;
+  while (length < WIDTH / 12 - 1 && message[length] != '\0') {
+    ++length;
+  }
+  int width = length * 12 + 8;
+  int left = (WIDTH - width) / 2;
+  for (int y = 3; y < 21; ++y) {
+    for (int x = left; x < left + width; ++x) {
+      renderer->target[y * WIDTH + x] = background;
+    }
+  }
+
+  for (int i = 0; i < length; ++i) {
+    int letter = message[i] - 'A';
+    if (letter < 0 || letter >= 26) {
+      continue;
+    }
+    for (int row = 0; row < 7; ++row) {
+      for (int column = 0; column < 5; ++column) {
+        if ((glyphs[letter][row] & (16 >> column)) != 0) {
+          EFI_GRAPHICS_OUTPUT_BLT_PIXEL *pixel =
+              renderer->target + (5 + row * 2) * WIDTH + left + 5 + i * 12 + column * 2;
+          pixel[0] = pixel[1] = pixel[WIDTH] = pixel[WIDTH + 1] = foreground;
+        }
+      }
+    }
+  }
+}

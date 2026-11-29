@@ -13,6 +13,10 @@ typedef struct BOMBERMAN BOMBERMAN;
 typedef struct BOARD BOARD;
 typedef struct ASSETS ASSETS;
 
+#define BOMB_FUSE_FRAMES 150
+#define BOMB_EXPLOSION_FRAMES 20
+#define BOMB_MAX_POWER(columns) ((columns) / 2 - 1)
+
 /**
  * up, down, left, right represent where the bomb rendering need to stop for each direction.
  */

@@ -21,6 +21,7 @@ struct BONUS{
 typedef struct BONUS BONUS;
 
 
+void init_bonus(BONUS *bonus, CONST ASSETS *assets, BONUS_TYPE type);
 void apply_bonus_on_bomberman(BOARD *board, int y, int x, BOMBERMAN *bomberman);
 void spawn_bonus(BOARD *board, ASSETS *assets, int y, int x);
 

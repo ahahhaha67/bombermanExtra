@@ -35,6 +35,7 @@ VOID CloseRenderer(RENDERER *renderer);
 VOID DrawSprite(RENDERER *renderer, CONST TEXTURE *texture, CONST RECT *src, CONST RECT *dst);
 VOID DrawSpriteEx(RENDERER *renderer, CONST TEXTURE *texture, CONST RECT *src, CONST RECT *dst,
                   int angle, CONST POINT *center, SPRITE_FLIP flip);
+VOID DrawSaveNotice(RENDERER *renderer, CONST CHAR8 *message);
 BOOLEAN RectsIntersect(CONST RECT *a, CONST RECT *b);
 
 extern CONST TEXTURE SpriteSheet;
