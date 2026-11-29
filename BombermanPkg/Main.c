@@ -78,6 +78,11 @@ static BOOLEAN UpdateInput(INPUT *input, BOARD *board, BOMBERMAN *player, BOOLEA
         *pause = !*pause;
         AudioPause(*pause);
       }
+    } else if (key.UnicodeChar == L'`' || key.UnicodeChar == L'~' ||
+               key.UnicodeChar == (CHAR16)0x0451 || key.UnicodeChar == (CHAR16)0x0401) {
+      // Cheat: toggle the immortality of the human player ("yo" / backtick key).
+      // 0x0451 and 0x0401 are the Cyrillic letters reported by RU-layout firmware.
+      player->immortal = !player->immortal;
     } else if (!*pause && !game_over && !player->is_dead) {
       if (direction != NONE) {
         input->direction = direction;

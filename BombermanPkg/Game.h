@@ -35,6 +35,8 @@ VOID CloseRenderer(RENDERER *renderer);
 VOID DrawSprite(RENDERER *renderer, CONST TEXTURE *texture, CONST RECT *src, CONST RECT *dst);
 VOID DrawSpriteEx(RENDERER *renderer, CONST TEXTURE *texture, CONST RECT *src, CONST RECT *dst,
                   int angle, CONST POINT *center, SPRITE_FLIP flip);
+/* Draw a translucent ring of `thickness` pixels around `rect` (cheat feedback). */
+VOID DrawAura(RENDERER *renderer, CONST RECT *rect, UINT32 rgb, UINT8 alpha, int thickness);
 BOOLEAN RectsIntersect(CONST RECT *a, CONST RECT *b);
 
 extern CONST TEXTURE SpriteSheet;

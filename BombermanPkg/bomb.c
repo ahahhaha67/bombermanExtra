@@ -280,15 +280,21 @@ BOOLEAN handle_damages(BOARD *board, BOMB *bomb, int current_y, int current_x, i
 
 	// Kill any bomberman on the cell.
 	for(i = 0; i < NB_BOMBERMAN; i++){
-		if(board->grid[current_y][current_x].bomberman[i] != NULL){
-			if(!board->grid[current_y][current_x].bomberman[i]->is_dead){
-				board->grid[current_y][current_x].bomberman[i]->is_dead = TRUE;
-				board->grid[current_y][current_x].bomberman[i]->direction = DOWN;
-				board->grid[current_y][current_x].bomberman[i]->move_down =
-						board->grid[current_y][current_x].bomberman[i]->move_left =
-								board->grid[current_y][current_x].bomberman[i]->move_right =
-										board->grid[current_y][current_x].bomberman[i]->move_up = FALSE;
-			}
+		BOMBERMAN *victim = board->grid[current_y][current_x].bomberman[i];
+		if(victim == NULL){
+			continue;
+		}
+		// Cheat: an immortal bomberman survives the explosion.
+		if(victim->immortal){
+			continue;
+		}
+		if(!victim->is_dead){
+			victim->is_dead = TRUE;
+			victim->direction = DOWN;
+			victim->move_down =
+					victim->move_left =
+							victim->move_right =
+									victim->move_up = FALSE;
 		}
 	}
 

@@ -137,6 +137,35 @@ VOID DrawSprite(RENDERER *renderer, CONST TEXTURE *texture, CONST RECT *src, CON
   DrawSpriteEx(renderer, texture, src, dst, 0, NULL, FlipNone);
 }
 
+static VOID BlendPixel(RENDERER *renderer, int x, int y, UINT8 red, UINT8 green, UINT8 blue, UINT8 alpha)
+{
+  if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) {
+    return;
+  }
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL *pixel = renderer->target + (UINTN)y * WIDTH + (UINTN)x;
+  pixel->Blue = Blend(blue, pixel->Blue, alpha);
+  pixel->Green = Blend(green, pixel->Green, alpha);
+  pixel->Red = Blend(red, pixel->Red, alpha);
+  pixel->Reserved = 0;
+}
+
+VOID DrawAura(RENDERER *renderer, CONST RECT *rect, UINT32 rgb, UINT8 alpha, int thickness)
+{
+  UINT8 red = (UINT8)(rgb >> 16);
+  UINT8 green = (UINT8)(rgb >> 8);
+  UINT8 blue = (UINT8)rgb;
+
+  for (int y = rect->y - thickness; y < rect->y + rect->h + thickness; ++y) {
+    for (int x = rect->x - thickness; x < rect->x + rect->w + thickness; ++x) {
+      BOOLEAN in_rect = x >= rect->x && x < rect->x + rect->w &&
+                        y >= rect->y && y < rect->y + rect->h;
+      if (!in_rect) {
+        BlendPixel(renderer, x, y, red, green, blue, alpha);
+      }
+    }
+  }
+}
+
 BOOLEAN RectsIntersect(CONST RECT *a, CONST RECT *b)
 {
   return a->x < b->x + b->w && b->x < a->x + a->w &&

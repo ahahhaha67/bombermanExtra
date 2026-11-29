@@ -21,6 +21,9 @@
 #define ANIMATION_SPEED 250
 #define SPEED 1.5f
 
+#define AURA_THICKNESS 2
+#define AURA_RGB 0x00D2FF
+
 
 static RECT coll;
 
@@ -50,6 +53,14 @@ void render_bomberman(RENDERER *renderer, BOMBERMAN *bomberman, CONST TEXTURE *s
 	draw_pos->h = 24;
 	draw_pos->x = ((int)bomberman->x) - (draw_pos->w/2);
 	draw_pos->y = ((int)bomberman->y) - (draw_pos->h/2 + SPRITE_SHIFT);
+
+	// Cheat: a pulsing shield marks an immortal bomberman.
+	if(bomberman->immortal){
+		RECT aura = {draw_pos->x - AURA_THICKNESS, draw_pos->y - AURA_THICKNESS,
+				draw_pos->w + 2*AURA_THICKNESS, draw_pos->h + 2*AURA_THICKNESS};
+		UINT8 alpha = (UINT8)(100 + 130 * ((GameTicks() / ANIMATION_SPEED) & 1));
+		DrawAura(renderer, &aura, AURA_RGB, alpha, AURA_THICKNESS);
+	}
 
 	DrawSprite(renderer, spritesheet, &bomberman->sprite, draw_pos);
 
@@ -372,6 +383,7 @@ void reset_bomberman(BOMBERMAN *bomberman, BOARD *board)
 		}
 
 		bomberman[i].is_dead = FALSE;
+		bomberman[i].immortal = FALSE;
 		bomberman[i].sprite.w = 16;
 		bomberman[i].sprite.h = 24;
 		bomberman[i].sprite.x = 0;
