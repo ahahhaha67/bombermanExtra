@@ -177,14 +177,25 @@ int can_drop_bomb(BOARD *board, BOMBERMAN *bomberman)
 	return (bomberman->bomb_left > 0 && board->grid[y][x].bomb == NULL);
 }
 
-void drop_bomb(BOARD *board, BOMBERMAN *bomberman)
+static void drop_bomb_with_power(BOARD *board, BOMBERMAN *bomberman, int power)
 {
 	int x, y;
 
 	x = from_pixel_to_grid_coord(board, bomberman->x, 1);
 	y = from_pixel_to_grid_coord(board, bomberman->y, 0);
 
-	board->grid[y][x].bomb = init_bomb(x, y, bomberman->bomb_power, &bomberman->bomb_left);
+	board->grid[y][x].bomb = init_bomb(x, y, power, &bomberman->bomb_left);
+}
+
+void drop_bomb(BOARD *board, BOMBERMAN *bomberman)
+{
+	drop_bomb_with_power(board, bomberman, bomberman->bomb_power);
+}
+
+void drop_super_bomb(BOARD *board, BOMBERMAN *bomberman)
+{
+	// Use the same maximum radius as the fire power-ups.
+	drop_bomb_with_power(board, bomberman, (board->c_size / 2) - 1);
 }
 
 void free_bomb(BOARD *board, BOMB *bomb)

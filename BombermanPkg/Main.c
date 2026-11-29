@@ -84,6 +84,9 @@ static BOOLEAN UpdateInput(INPUT *input, BOARD *board, BOMBERMAN *player, BOOLEA
         input->move_until = elapsed_frames + MOVE_FRAMES;
       } else if (key.UnicodeChar == L' ' && can_drop_bomb(board, player)) {
         drop_bomb(board, player);
+      } else if ((key.UnicodeChar == L'b' || key.UnicodeChar == L'B') &&
+                 can_drop_bomb(board, player)) {
+        drop_super_bomb(board, player);
       }
     }
   }

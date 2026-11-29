@@ -29,6 +29,7 @@ typedef struct GRAPHIC_PARAM GRAPHIC_PARAM;
 BOMB *init_bomb(int x, int y, int power, int *bomberman_bomb_left);
 int can_drop_bomb(BOARD *board, BOMBERMAN *bomberman);
 void drop_bomb(BOARD *board, BOMBERMAN *bomberman);
+void drop_super_bomb(BOARD *board, BOMBERMAN *bomberman);
 void update_bomb(BOARD *board, BOMB *bomb);
 void explode_around(BOARD *board, BOMB *bomb, ASSETS *assets);
 void update_damages(BOARD *board, BOMB *bomb);
