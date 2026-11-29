@@ -1,0 +1,3 @@
+Arch=X64
+BuildDir=/Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB
+PlatformGuid=DD24AEA8-47F5-4CA1-90F1-B1717B3F9CD8

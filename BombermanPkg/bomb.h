@@ -1,0 +1,47 @@
+/*
+ * bomb.h
+ *
+ *  Created on: 24 nov. 2016
+ *      Author: Jean-Hugo
+ */
+#include "Game.h"
+
+#ifndef BOMB_H_
+#define BOMB_H_
+#include "direction.h"
+typedef struct BOMBERMAN BOMBERMAN;
+typedef struct BOARD BOARD;
+typedef struct ASSETS ASSETS;
+
+/**
+ * up, down, left, right represent where the bomb rendering need to stop for each direction.
+ */
+struct BOMB{
+	int x, y, power, timer, up, down, left, right;
+	int *bomberman_bomb_left;
+	BOOLEAN has_explode;
+	RECT sprite;
+};
+
+typedef struct BOMB BOMB;
+typedef struct GRAPHIC_PARAM GRAPHIC_PARAM;
+
+BOMB *init_bomb(int x, int y, int power, int *bomberman_bomb_left);
+int can_drop_bomb(BOARD *board, BOMBERMAN *bomberman);
+void drop_bomb(BOARD *board, BOMBERMAN *bomberman);
+void update_bomb(BOARD *board, BOMB *bomb);
+void explode_around(BOARD *board, BOMB *bomb, ASSETS *assets);
+void update_damages(BOARD *board, BOMB *bomb);
+void render_bombs(GRAPHIC_PARAM *g_param, BOARD *board);
+void free_bomb(BOARD *board, BOMB *bomb);
+
+void function_around_bomb(BOARD *board, BOMB *bomb, void *parameters,
+		BOOLEAN (*function)(BOARD *board, BOMB *bomb, int current_y, int current_x, int counter_pos,
+				DIRECTION direction, void *extra_parameters));
+BOOLEAN explode_cell(BOARD *board, BOMB *bomb, int current_y, int current_x, int counter_pos,
+		DIRECTION direction, void *extra_parameters);
+BOOLEAN handle_damages(BOARD *board, BOMB *bomb, int current_y, int current_x, int counter_pos,
+		DIRECTION direction, void *extra_parameters);
+BOOLEAN render_bomb(BOARD *board, BOMB *bomb, int current_y, int current_x, int counter_pos,
+		DIRECTION direction, void *extra_parameters);
+#endif /* BOMB_H_ */

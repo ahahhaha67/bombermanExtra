@@ -1,0 +1,31 @@
+/Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib/OUTPUT/UefiBootServicesTableLib.obj:   /Users/ivankrivosapov/Desktop/edk2/MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib.c \
+  /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/MdePkg/Library/UefiBootServicesTableLib/UefiBootServicesTableLib/DEBUG/AutoGen.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Uefi.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Uefi/UefiBaseType.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Base.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/X64/ProcessorBind.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Uefi/UefiSpec.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Uefi/UefiMultiPhase.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Guid/WinCertificate.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Protocol/DevicePath.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Guid/PcAnsi.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Bluetooth.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Acpi60.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Acpi51.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Acpi50.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Acpi40.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Acpi30.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Acpi20.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/Acpi10.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/IndustryStandard/AcpiAml.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Protocol/SimpleTextIn.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Protocol/SimpleTextInEx.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Protocol/SimpleTextOut.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Uefi/UefiPxe.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Uefi/UefiGpt.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Uefi/UefiInternalFormRepresentation.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Guid/HiiFormMapMethodGuid.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Library/UefiBootServicesTableLib.h \
+  /Users/ivankrivosapov/Desktop/edk2/MdePkg/Include/Library/DebugLib.h
+
+# Updated 

@@ -1,0 +1,27 @@
+
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/EmbeddedArt.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/assets.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/bonus.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/ai.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/Audio.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/Hda.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/board.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/AutoGen.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/bomberman.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/Graphics.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/Main.obj.deps
+
+-include /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/bomb.obj.deps
+
+               

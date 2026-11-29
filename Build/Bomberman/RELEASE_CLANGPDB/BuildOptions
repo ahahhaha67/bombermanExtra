@@ -1,0 +1,3 @@
+gCommandLineDefines: {'ARCH': 'X64'}
+BuildOptionPcd: []
+Active Platform: /Users/ivankrivosapov/Desktop/Bomberman-VSCode/BombermanPkg/Bomberman.dsc

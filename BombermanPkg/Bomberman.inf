@@ -1,0 +1,39 @@
+[Defines]
+  INF_VERSION   = 0x00010006
+  BASE_NAME    = Bomberman
+  FILE_GUID    = 25E91B6C-A2FD-4A54-AF54-C90D2205F19B
+  MODULE_TYPE  = UEFI_APPLICATION
+  VERSION_STRING = 1.0
+  ENTRY_POINT  = UefiMain
+
+[Sources]
+  Main.c
+  Graphics.c
+  EmbeddedArt.c
+  Audio.c
+  Hda.c
+
+  ai.c
+  assets.c
+  board.c
+  bomb.c
+  bomberman.c
+  bonus.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid
+  gEfiLoadedImageProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+  gEfiPciIoProtocolGuid
+

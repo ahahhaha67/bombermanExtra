@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}",
+    "env": {
+      "PATH": "/opt/homebrew/bin:/opt/local/bin:/usr/local/bin:${env:PATH}"
+    }
+  },
+  "tasks": [
+    {
+      "label": "Bomberman: Build X64",
+      "type": "process",
+      "command": "/bin/bash",
+      "args": ["${workspaceFolder}/scripts/build-macos.sh"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "Bomberman: Build + Run QEMU",
+      "type": "process",
+      "command": "python3",
+      "args": ["${workspaceFolder}/scripts/run-qemu.py"],
+      "dependsOn": ["Bomberman: Build X64"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}

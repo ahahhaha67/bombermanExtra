@@ -1,0 +1,1 @@
+/Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/MdePkg/Library/UefiMemoryAllocationLib/UefiMemoryAllocationLib/GNUmakefile
