@@ -6,6 +6,7 @@
 #include <Protocol/SimpleTextIn.h>
 
 #include "Audio.h"
+#include "Save.h"
 #include "assets.h"
 #include "board.h"
 #include "bomb.h"
@@ -19,21 +20,21 @@ __attribute__((used)) int _fltused = 0;
 
 #define FRAME_PERIOD_100NS 166667
 #define MOVE_FRAMES 5
+#define SAVE_NOTICE_FRAMES 120
 
-static UINT32 elapsed_frames;
-static UINT32 random_state = 1;
+static ROUND_STATE round = { .random_state = 1, .move_direction = NONE };
 
 UINT32 GameTicks(VOID)
 {
-  return (UINT32)((UINT64)elapsed_frames * 1000 / 60);
+  return (UINT32)((UINT64)round.elapsed_frames * 1000 / 60);
 }
 
 UINT32 GameRandom(VOID)
 {
-  random_state ^= random_state << 13;
-  random_state ^= random_state >> 17;
-  random_state ^= random_state << 5;
-  return random_state;
+  round.random_state ^= round.random_state << 13;
+  round.random_state ^= round.random_state >> 17;
+  round.random_state ^= round.random_state << 5;
+  return round.random_state;
 }
 
 static void SeedRandom(VOID)
@@ -43,13 +44,16 @@ static void SeedRandom(VOID)
   if (!EFI_ERROR(gRT->GetTime(&time, NULL))) {
     seed ^= (UINT32)time.Minute << 24 | (UINT32)time.Second << 16 | time.Nanosecond;
   }
-  random_state = seed == 0 ? 1 : seed;
+  round.random_state = seed == 0 ? 1 : seed;
 }
 
-typedef struct {
-  DIRECTION direction;
-  UINT32 move_until;
-} INPUT;
+typedef enum {
+  RoundContinue,
+  RoundQuit,
+  RoundRestart,
+  RoundSave,
+  RoundLoad
+} ROUND_ACTION;
 
 static DIRECTION ReadDirection(CONST EFI_INPUT_KEY *key)
 {
@@ -62,21 +66,30 @@ static DIRECTION ReadDirection(CONST EFI_INPUT_KEY *key)
   return NONE;
 }
 
-static BOOLEAN UpdateInput(INPUT *input, BOARD *board, BOMBERMAN *player, BOOLEAN game_over,
-                           BOOLEAN *pause, BOOLEAN *restart)
+static ROUND_ACTION UpdateInput(BOARD *board, BOMBERMAN *player)
 {
   EFI_INPUT_KEY key;
+  ROUND_ACTION action = RoundContinue;
   while (!EFI_ERROR(gST->ConIn->ReadKeyStroke(gST->ConIn, &key))) {
-    DIRECTION direction = ReadDirection(&key);
     if (key.ScanCode == SCAN_F10 || key.UnicodeChar == L'q' || key.UnicodeChar == L'Q') {
-      return FALSE;
+      return RoundQuit;
     }
     if (key.ScanCode == SCAN_ESC) {
-      *restart = TRUE;
-    } else if (key.UnicodeChar == L'p' || key.UnicodeChar == L'P') {
-      if (!game_over) {
-        *pause = !*pause;
-        AudioPause(*pause);
+      return RoundRestart;
+    }
+    if (key.ScanCode == SCAN_F5) {
+      action = RoundSave;
+      break;
+    }
+    if (key.ScanCode == SCAN_F9) {
+      action = RoundLoad;
+      break;
+    }
+
+    if (key.UnicodeChar == L'p' || key.UnicodeChar == L'P') {
+      if (!round.game_over) {
+        round.paused = !round.paused;
+        AudioPause(round.paused);
       }
     } else if (key.UnicodeChar == L'`' || key.UnicodeChar == L'~' ||
                key.UnicodeChar == (CHAR16)0x0451 || key.UnicodeChar == (CHAR16)0x0401) {
@@ -85,19 +98,22 @@ static BOOLEAN UpdateInput(INPUT *input, BOARD *board, BOMBERMAN *player, BOOLEA
       player->immortal = !player->immortal;
     } else if (!*pause && !game_over && !player->is_dead) {
       if (direction != NONE) {
-        input->direction = direction;
-        input->move_until = elapsed_frames + MOVE_FRAMES;
+        round.move_direction = direction;
+        round.move_until = round.elapsed_frames + MOVE_FRAMES;
       } else if (key.UnicodeChar == L' ' && can_drop_bomb(board, player)) {
         drop_bomb(board, player);
+      } else if ((key.UnicodeChar == L'b' || key.UnicodeChar == L'B') &&
+                 can_drop_bomb(board, player)) {
+        drop_super_bomb(board, player);
       }
     }
   }
 
   // The UEFI console reports key presses and repeats without key-up events.
   DIRECTION movement = NONE;
-  if (!*pause && !game_over && !player->is_dead &&
-      (INT32)(input->move_until - elapsed_frames) > 0) {
-    movement = input->direction;
+  if (!round.paused && !round.game_over && !player->is_dead &&
+      (INT32)(round.move_until - round.elapsed_frames) > 0) {
+    movement = round.move_direction;
   }
   player->move_up    = movement == UP;
   player->move_down  = movement == DOWN;
@@ -106,7 +122,7 @@ static BOOLEAN UpdateInput(INPUT *input, BOARD *board, BOMBERMAN *player, BOOLEA
   if (movement != NONE) {
     player->direction = movement;
   }
-  return TRUE;
+  return action;
 }
 
 static void ResetGame(BOARD *board, BOMBERMAN *players, ASSETS *assets)
@@ -115,7 +131,11 @@ static void ResetGame(BOARD *board, BOMBERMAN *players, ASSETS *assets)
   reset_bomberman(players, board);
   assets->ground.x = 68 + 17 * (GameRandom() % 4);
   assets->wall_breakable.x = 17 + 17 * (GameRandom() % 3);
-  AudioRestart(GameRandom() % 2);
+  round.music_track = (UINT8)(GameRandom() % 2);
+  round.paused = round.game_over = FALSE;
+  round.move_direction = NONE;
+  round.move_until = round.elapsed_frames;
+  AudioRestart(round.music_track);
 }
 
 EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
@@ -127,11 +147,9 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
   BOARD *board = NULL;
   BOMBERMAN *players = NULL;
   EFI_EVENT frame = NULL;
-  INPUT input = { NONE, 0 };
   BOOLEAN cursor = system->ConOut->Mode->CursorVisible;
-  BOOLEAN pause = FALSE;
-  BOOLEAN restart = TRUE;
-  BOOLEAN game_over = FALSE;
+  CONST CHAR8 *notice = NULL;
+  UINTN notice_frames = 0;
   UINTN index;
 
   EFI_STATUS status = InitRenderer(&renderer, system->ConsoleOutHandle);
@@ -159,22 +177,53 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     goto done;
   }
 
+  ResetGame(board, players, &assets);
   for (;;) {
-    if (restart) {
-      ResetGame(board, players, &assets);
-      restart = pause = game_over = FALSE;
-      input.move_until = elapsed_frames;
-    }
-
-    if (!UpdateInput(&input, board, players, game_over, &pause, &restart)) {
+    ROUND_ACTION action = UpdateInput(board, players);
+    if (action == RoundQuit) {
       break;
     }
+
+    switch (action) {
+      case RoundRestart:
+        ResetGame(board, players, &assets);
+        notice_frames = 0;
+        break;
+      case RoundSave:
+        notice = EFI_ERROR(SaveRound(board, players, &assets, &round)) ? "SAVE FAILED" : "SAVED";
+        notice_frames = SAVE_NOTICE_FRAMES;
+        break;
+      case RoundLoad: {
+        EFI_STATUS load_status = LoadRound(&board, &players, &assets, &round);
+        if (load_status == EFI_NOT_FOUND) {
+          notice = "NO SAVE";
+        } else if (EFI_ERROR(load_status)) {
+          notice = "LOAD FAILED";
+        } else {
+          AudioRestart(round.music_track);
+          AudioPause(round.paused);
+          if (round.game_over) {
+            AudioFade();
+          }
+          notice = "LOADED";
+        }
+        notice_frames = SAVE_NOTICE_FRAMES;
+        break;
+      }
+      default:
+        break;
+    }
+
     display_board(&graphics, board, players);
-    if (!pause && !game_over && update_board(&graphics, board, players)) {
-      game_over = TRUE;
+    if (!round.paused && !round.game_over && update_board(&graphics, board, players)) {
+      round.game_over = TRUE;
       AudioFade();
     }
-    display_status(&graphics, pause, game_over);
+    display_status(&graphics, round.paused, round.game_over);
+    if (notice_frames != 0) {
+      DrawSaveNotice(&renderer, notice);
+      --notice_frames;
+    }
     status = Present(&renderer);
     if (EFI_ERROR(status)) {
       break;
@@ -184,7 +233,7 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     if (EFI_ERROR(status)) {
       break;
     }
-    ++elapsed_frames;
+    ++round.elapsed_frames;
   }
 
 done:

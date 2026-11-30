@@ -8,6 +8,7 @@
  */
 
 #include "board.h"
+#include "bomb.h"
 #include "bonus.h"
 #include "bomberman.h"
 #include "assets.h"
@@ -25,7 +26,7 @@ void apply_bonus_on_bomberman(BOARD *board, int y, int x, BOMBERMAN *bomberman)
 		bomberman->bomb_left++;
 		break;
 	case MOREPOWER:
-		if(bomberman->bomb_power < (board->c_size/2) - 1){
+		if(bomberman->bomb_power < BOMB_MAX_POWER(board->c_size)){
 			bomberman->bomb_power++;
 		}
 		break;
@@ -38,7 +39,7 @@ void apply_bonus_on_bomberman(BOARD *board, int y, int x, BOMBERMAN *bomberman)
 		bomberman->speed = 1.0f;
 		break;
 	case MAXPOWER:
-		bomberman->bomb_power = (board->c_size/2) - 1;
+		bomberman->bomb_power = BOMB_MAX_POWER(board->c_size);
 		break;
 	}
 
@@ -48,9 +49,23 @@ void apply_bonus_on_bomberman(BOARD *board, int y, int x, BOMBERMAN *bomberman)
 	board->grid[y][x].bonus = NULL;
 }
 
+void init_bonus(BONUS *bonus, CONST ASSETS *assets, BONUS_TYPE type)
+{
+	CONST RECT *sprites[] = {
+		[MOREPOWER] = &assets->bonus_power,
+		[MORESPEED] = &assets->bonus_speed,
+		[MOREBOMB] = &assets->bonus_bomb,
+		[MAXPOWER] = &assets->bonus_max_power,
+		[MALUS] = &assets->malus,
+	};
+	bonus->type = type;
+	bonus->sprite = *sprites[type];
+}
+
 void spawn_bonus(BOARD *board, ASSETS *assets, int y, int x){
 
 	int alea;
+	BONUS_TYPE type;
 	BONUS *bonus = AllocatePool(sizeof(*bonus));
 	if (bonus == NULL) {
 		return;
@@ -58,21 +73,17 @@ void spawn_bonus(BOARD *board, ASSETS *assets, int y, int x){
 
 	alea = GameRandom()%100;
 	if(alea < 10){
-		bonus->type = MALUS;
-		bonus->sprite = assets->malus;
+		type = MALUS;
 	} else if(alea < 30){
-		bonus->type = MORESPEED;
-		bonus->sprite = assets->bonus_speed;
+		type = MORESPEED;
 	} else if(alea < 60){
-		bonus->type = MOREBOMB;
-		bonus->sprite = assets->bonus_bomb;
+		type = MOREBOMB;
 	} else if(alea < 95){
-		bonus->type = MOREPOWER;
-		bonus->sprite = assets->bonus_power;
+		type = MOREPOWER;
 	} else {
-		bonus->type = MAXPOWER;
-		bonus->sprite = assets->bonus_max_power;
+		type = MAXPOWER;
 	}
 
+	init_bonus(bonus, assets, type);
 	board->grid[y][x].bonus = bonus;
 }

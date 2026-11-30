@@ -13,6 +13,10 @@ typedef struct BOMBERMAN BOMBERMAN;
 typedef struct BOARD BOARD;
 typedef struct ASSETS ASSETS;
 
+#define BOMB_FUSE_FRAMES 150
+#define BOMB_EXPLOSION_FRAMES 20
+#define BOMB_MAX_POWER(columns) ((columns) / 2 - 1)
+
 /**
  * up, down, left, right represent where the bomb rendering need to stop for each direction.
  */
@@ -29,6 +33,7 @@ typedef struct GRAPHIC_PARAM GRAPHIC_PARAM;
 BOMB *init_bomb(int x, int y, int power, int *bomberman_bomb_left);
 int can_drop_bomb(BOARD *board, BOMBERMAN *bomberman);
 void drop_bomb(BOARD *board, BOMBERMAN *bomberman);
+void drop_super_bomb(BOARD *board, BOMBERMAN *bomberman);
 void update_bomb(BOARD *board, BOMB *bomb);
 void explode_around(BOARD *board, BOMB *bomb, ASSETS *assets);
 void update_damages(BOARD *board, BOMB *bomb);

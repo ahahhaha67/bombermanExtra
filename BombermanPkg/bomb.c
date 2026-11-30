@@ -11,9 +11,6 @@
 #define NB_FRAME 5
 #define ANIMATION_SPEED 350
 
-#define TIMER 150
-#define TIMER_EXPLOSION 20
-
 BOMB *init_bomb(int x, int y, int power, int *bomberman_bomb_left)
 {
 	BOMB *bomb;
@@ -25,7 +22,7 @@ BOMB *init_bomb(int x, int y, int power, int *bomberman_bomb_left)
 	bomb->y = y;
 	bomb->bomberman_bomb_left = bomberman_bomb_left;
 	bomb->has_explode = FALSE;
-	bomb->timer = TIMER;
+	bomb->timer = BOMB_FUSE_FRAMES;
 	bomb->power = power;
 	bomb->sprite.x = 0;
 	bomb->sprite.y = 96;
@@ -66,7 +63,7 @@ BOOLEAN render_bomb(BOARD *board, BOMB *bomb, int current_y, int current_x, int 
 	int current_frame;
 	BOOLEAN needRenderEx = FALSE;
 
-	current_frame = (bomb->timer - 1) / (TIMER_EXPLOSION / NB_FRAME);
+	current_frame = (bomb->timer - 1) / (BOMB_EXPLOSION_FRAMES / NB_FRAME);
 
 	angle = 0;
 	g_param->draw_pos->y = current_y * (HEIGHT/board->l_size);
@@ -177,14 +174,25 @@ int can_drop_bomb(BOARD *board, BOMBERMAN *bomberman)
 	return (bomberman->bomb_left > 0 && board->grid[y][x].bomb == NULL);
 }
 
-void drop_bomb(BOARD *board, BOMBERMAN *bomberman)
+static void drop_bomb_with_power(BOARD *board, BOMBERMAN *bomberman, int power)
 {
 	int x, y;
 
 	x = from_pixel_to_grid_coord(board, bomberman->x, 1);
 	y = from_pixel_to_grid_coord(board, bomberman->y, 0);
 
-	board->grid[y][x].bomb = init_bomb(x, y, bomberman->bomb_power, &bomberman->bomb_left);
+	board->grid[y][x].bomb = init_bomb(x, y, power, &bomberman->bomb_left);
+}
+
+void drop_bomb(BOARD *board, BOMBERMAN *bomberman)
+{
+	drop_bomb_with_power(board, bomberman, bomberman->bomb_power);
+}
+
+void drop_super_bomb(BOARD *board, BOMBERMAN *bomberman)
+{
+	// Use the same maximum radius as the fire power-ups.
+	drop_bomb_with_power(board, bomberman, BOMB_MAX_POWER(board->c_size));
 }
 
 void free_bomb(BOARD *board, BOMB *bomb)
@@ -258,7 +266,7 @@ BOOLEAN explode_cell(BOARD *board, BOMB *bomb, int current_y, int current_x, int
 void explode_around(BOARD *board, BOMB *bomb, ASSETS *assets)
 {
 	bomb->has_explode = TRUE;
-	bomb->timer = TIMER_EXPLOSION;
+	bomb->timer = BOMB_EXPLOSION_FRAMES;
 	(*bomb->bomberman_bomb_left)++;
 
 	function_around_bomb(board, bomb, (void*)assets, (*explode_cell));
