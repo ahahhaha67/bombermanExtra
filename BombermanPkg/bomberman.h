@@ -18,6 +18,8 @@ struct BOMBERMAN{
     int x_goal, y_goal;
     DIRECTION direction;
     BOOLEAN move_down, move_left, move_right, move_up, is_dead;
+    /* Cheat: an immortal bomberman ignores explosions. See CHEATS.md. */
+    BOOLEAN immortal;
     RECT sprite;
     RECT hitbox;
 };
