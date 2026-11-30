@@ -25,7 +25,6 @@ done
 
 mkdir -p "$project/Conf" "$cache"
 if [ ! -f "$cache/BaseTools/BuildEnv" ]; then
-  # Copy build tools into the project so the original EDK II checkout is read-only.
   ditto --norsrc --noextattr --noqtn "$edk2/BaseTools" "$cache/BaseTools"
   ln -sfn "$edk2/MdePkg" "$cache/MdePkg"
 fi

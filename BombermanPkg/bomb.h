@@ -1,9 +1,3 @@
-/*
- * bomb.h
- *
- *  Created on: 24 nov. 2016
- *      Author: Jean-Hugo
- */
 #include "Game.h"
 
 #ifndef BOMB_H_
@@ -17,13 +11,10 @@ typedef struct ASSETS ASSETS;
 #define BOMB_EXPLOSION_FRAMES 20
 #define BOMB_MAX_POWER(columns) ((columns) / 2 - 1)
 
-/**
- * up, down, left, right represent where the bomb rendering need to stop for each direction.
- */
 struct BOMB{
 	int x, y, power, timer, up, down, left, right;
 	int *bomberman_bomb_left;
-	BOOLEAN has_explode;
+	BOOLEAN has_explode, remote;
 	RECT sprite;
 };
 
@@ -34,6 +25,9 @@ BOMB *init_bomb(int x, int y, int power, int *bomberman_bomb_left);
 int can_drop_bomb(BOARD *board, BOMBERMAN *bomberman);
 void drop_bomb(BOARD *board, BOMBERMAN *bomberman);
 void drop_super_bomb(BOARD *board, BOMBERMAN *bomberman);
+void drop_remote_bomb(BOARD *board, BOMBERMAN *bomberman);
+void detonate_remote_bombs(BOARD *board, BOMBERMAN *bomberman);
+BOOLEAN kick_bomb(BOARD *board, BOMB *bomb, DIRECTION direction);
 void update_bomb(BOARD *board, BOMB *bomb);
 void explode_around(BOARD *board, BOMB *bomb, ASSETS *assets);
 void update_damages(BOARD *board, BOMB *bomb);
@@ -49,4 +43,4 @@ BOOLEAN handle_damages(BOARD *board, BOMB *bomb, int current_y, int current_x, i
 		DIRECTION direction, void *extra_parameters);
 BOOLEAN render_bomb(BOARD *board, BOMB *bomb, int current_y, int current_x, int counter_pos,
 		DIRECTION direction, void *extra_parameters);
-#endif /* BOMB_H_ */
+#endif

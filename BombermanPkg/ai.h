@@ -1,9 +1,3 @@
-/*
- * ai.h
- *
- *  Created on: 19 déc. 2016
- *	  Author: Jean-Hugo
- */
 #include "Game.h"
 
 #ifndef AI_H_
@@ -31,4 +25,4 @@ BOOLEAN is_safe_area_around(BOARD *board, int y, int x, int axis_to_include);
 BOOLEAN need_wrapping(BOARD *board, BOMBERMAN * bomberman);
 BOOLEAN reached_his_goal(BOMBERMAN *bomberman);
 
-#endif /* AI_H_ */
+#endif

@@ -22,6 +22,7 @@ BOMB *init_bomb(int x, int y, int power, int *bomberman_bomb_left)
 	bomb->y = y;
 	bomb->bomberman_bomb_left = bomberman_bomb_left;
 	bomb->has_explode = FALSE;
+	bomb->remote = FALSE;
 	bomb->timer = BOMB_FUSE_FRAMES;
 	bomb->power = power;
 	bomb->sprite.x = 0;
@@ -47,7 +48,9 @@ void update_bomb(BOARD *board, BOMB *bomb)
 	} else {
 		update_damages(board, bomb);
 	}
-	bomb->timer --;
+	if(!bomb->remote){
+		bomb->timer--;
+	}
 }
 
 BOOLEAN render_bomb(BOARD *board, BOMB *bomb, int current_y, int current_x, int counter_pos,
@@ -55,9 +58,8 @@ BOOLEAN render_bomb(BOARD *board, BOMB *bomb, int current_y, int current_x, int 
 {
 	GRAPHIC_PARAM *g_param = (GRAPHIC_PARAM *)(extra_parameters);
 
-	// The center point where the texture will be rotated.
 	POINT center = {g_param->assets->explosion.w/2, g_param->assets->explosion.h/2};
-	SPRITE_FLIP flip = FlipNone; // the flip of the texture.
+	SPRITE_FLIP flip = FlipNone;
 
 	int angle;
 	int current_frame;
@@ -72,8 +74,6 @@ BOOLEAN render_bomb(BOARD *board, BOMB *bomb, int current_y, int current_x, int 
 	g_param->assets->explosion.x = 175 + ((NB_FRAME - current_frame - 1) * g_param->assets->explosion.w);
 	g_param->assets->explosion.y = 115;
 
-	// Top
-	// Render here pour les bouts.
 	switch(direction){
 	case UP:
 		if(counter_pos > bomb->up){
@@ -121,7 +121,6 @@ BOOLEAN render_bomb(BOARD *board, BOMB *bomb, int current_y, int current_x, int 
 	default: break;
 	}
 
-	// Max power or on a bomb.
 	if(counter_pos == bomb->power || (direction != CENTER && board->grid[current_y][current_x].bomb != NULL)){
 		needRenderEx = TRUE;
 	}
@@ -150,13 +149,15 @@ void render_bombs(GRAPHIC_PARAM *g_param, BOARD *board)
 		for (j = 0; j < board->c_size; j++){
 			g_param->draw_pos->x = j * (WIDTH/board->c_size);
 			bomb = board->grid[i][j].bomb;
-			// If there is a bomb on the cell.
 			if(bomb != NULL){
 				if(bomb->has_explode){
 					function_around_bomb(board, bomb, (void*)g_param, (*render_bomb));
 				}
 				else {
 					DrawSprite(g_param->renderer, g_param->assets->spritesheet, &bomb->sprite, g_param->draw_pos);
+					if(bomb->remote){
+						DrawBonusBadge(g_param->renderer, g_param->draw_pos->x + 10, g_param->draw_pos->y + 2, 'R', 0xDB9DFF);
+					}
 				}
 			}
 		}
@@ -174,25 +175,73 @@ int can_drop_bomb(BOARD *board, BOMBERMAN *bomberman)
 	return (bomberman->bomb_left > 0 && board->grid[y][x].bomb == NULL);
 }
 
-static void drop_bomb_with_power(BOARD *board, BOMBERMAN *bomberman, int power)
+static void drop_bomb_with_power(BOARD *board, BOMBERMAN *bomberman, int power, BOOLEAN remote)
 {
 	int x, y;
 
 	x = from_pixel_to_grid_coord(board, bomberman->x, 1);
 	y = from_pixel_to_grid_coord(board, bomberman->y, 0);
 
-	board->grid[y][x].bomb = init_bomb(x, y, power, &bomberman->bomb_left);
+	BOMB *bomb = init_bomb(x, y, power, &bomberman->bomb_left);
+	if(bomb != NULL){
+		bomb->remote = remote;
+		board->grid[y][x].bomb = bomb;
+	}
 }
 
 void drop_bomb(BOARD *board, BOMBERMAN *bomberman)
 {
-	drop_bomb_with_power(board, bomberman, bomberman->bomb_power);
+	drop_bomb_with_power(board, bomberman, bomberman->bomb_power, FALSE);
 }
 
 void drop_super_bomb(BOARD *board, BOMBERMAN *bomberman)
 {
-	// Use the same maximum radius as the fire power-ups.
-	drop_bomb_with_power(board, bomberman, BOMB_MAX_POWER(board->c_size));
+	drop_bomb_with_power(board, bomberman, BOMB_MAX_POWER(board->c_size), FALSE);
+}
+
+void drop_remote_bomb(BOARD *board, BOMBERMAN *bomberman)
+{
+	if(bomberman->remote_control && can_drop_bomb(board, bomberman)){
+		drop_bomb_with_power(board, bomberman, bomberman->bomb_power, TRUE);
+	}
+}
+
+void detonate_remote_bombs(BOARD *board, BOMBERMAN *bomberman)
+{
+	for(int y = 0; y < board->l_size; ++y){
+		for(int x = 0; x < board->c_size; ++x){
+			BOMB *bomb = board->grid[y][x].bomb;
+			if(bomb != NULL && bomb->remote && bomb->bomberman_bomb_left == &bomberman->bomb_left){
+				bomb->remote = FALSE;
+				bomb->timer = 1;
+			}
+		}
+	}
+}
+
+BOOLEAN kick_bomb(BOARD *board, BOMB *bomb, DIRECTION direction)
+{
+	static CONST int dx[] = { [LEFT] = -1, [RIGHT] = 1, [UP] = 0 };
+	static CONST int dy[] = { [DOWN] = 1, [LEFT] = 0, [RIGHT] = 0, [UP] = -1 };
+	if(bomb->has_explode || direction < DOWN || direction > UP){
+		return FALSE;
+	}
+	int x = (bomb->x + dx[direction] + board->c_size) % board->c_size;
+	int y = (bomb->y + dy[direction] + board->l_size) % board->l_size;
+	CELL *target = &board->grid[y][x];
+	if(target->type != GROUND || target->bomb != NULL){
+		return FALSE;
+	}
+	for(int i = 0; i < NB_BOMBERMAN; ++i){
+		if(target->bomberman[i] != NULL && !target->bomberman[i]->is_dead){
+			return FALSE;
+		}
+	}
+	board->grid[bomb->y][bomb->x].bomb = NULL;
+	target->bomb = bomb;
+	bomb->x = x;
+	bomb->y = y;
+	return TRUE;
 }
 
 void free_bomb(BOARD *board, BOMB *bomb)
@@ -201,16 +250,12 @@ void free_bomb(BOARD *board, BOMB *bomb)
 	FreePool(bomb);
 }
 
-/**
- * Return false if the calling function (function_around_bomb) should stop in the current direction.
- */
 BOOLEAN explode_cell(BOARD *board, BOMB *bomb, int current_y, int current_x, int counter_pos,
 		DIRECTION direction, void *extra_parameters)
 {
 	BOMB *possible_bomb = board->grid[current_y][current_x].bomb;
 	ASSETS *assets = (ASSETS *)(extra_parameters);
 
-	// Increase the size of the explosion for all directions.
 	switch(direction){
 	case UP: if(counter_pos > bomb->up) bomb->up = counter_pos; break;
 	case DOWN: if(counter_pos > bomb->down) bomb->down = counter_pos; break;
@@ -219,35 +264,28 @@ BOOLEAN explode_cell(BOARD *board, BOMB *bomb, int current_y, int current_x, int
 	default: break;
 	}
 
-	// Remove the bonus if it has one on this cell.
 	if(board->grid[current_y][current_x].bonus != NULL){
 		FreePool(board->grid[current_y][current_x].bonus);
 		board->scenery_dirty = TRUE;
 		board->grid[current_y][current_x].bonus = NULL;
 	}
 
-	// If the explosion is not on the center (first iteration the bomb blow on the center).
-	// And we are on a bomb we stop.
 	if(direction != CENTER && possible_bomb != NULL ){
-		// Explode if it hadn't.
 		if(!possible_bomb->has_explode){
 			explode_around(board, possible_bomb, assets);
 		}
-		// And stop in that direction.
 		return FALSE;
 	}
 
-	// Hit non ground type.
 	if(board->grid[current_y][current_x].type != GROUND){
 		if(board->grid[current_y][current_x].type == WALL_BREAKABLE){
 			board->grid[current_y][current_x].type = GROUND;
 			board->scenery_dirty = TRUE;
 
-			// Randomly pop a bonus (1/8).
-			if(GameRandom()%8 == 0){
+			if(GameRandom()%5 == 0){
 				spawn_bonus(board, assets, current_y, current_x);
 			}
-		} else{ // Reduce the explosion size if it stop on a non breakable wall.
+		} else{
 			switch(direction){
 			case UP: bomb->up--;break;
 			case DOWN:bomb->down--;	break;
@@ -266,6 +304,7 @@ BOOLEAN explode_cell(BOARD *board, BOMB *bomb, int current_y, int current_x, int
 void explode_around(BOARD *board, BOMB *bomb, ASSETS *assets)
 {
 	bomb->has_explode = TRUE;
+	bomb->remote = FALSE;
 	bomb->timer = BOMB_EXPLOSION_FRAMES;
 	(*bomb->bomberman_bomb_left)++;
 
@@ -277,7 +316,6 @@ BOOLEAN handle_damages(BOARD *board, BOMB *bomb, int current_y, int current_x, i
 {
 	int i;
 
-	// Stop if it is too far.
 	switch(direction){
 	case UP: if(counter_pos > bomb->up) return FALSE; break;
 	case DOWN: if(counter_pos > bomb->down) return FALSE; break;
@@ -286,14 +324,17 @@ BOOLEAN handle_damages(BOARD *board, BOMB *bomb, int current_y, int current_x, i
 	default: break;
 	}
 
-	// Kill any bomberman on the cell.
 	for(i = 0; i < NB_BOMBERMAN; i++){
 		BOMBERMAN *victim = board->grid[current_y][current_x].bomberman[i];
 		if(victim == NULL){
 			continue;
 		}
-		// Cheat: an immortal bomberman survives the explosion.
-		if(victim->immortal){
+		if(victim->immortal || victim->shield_frames != 0){
+			continue;
+		}
+		if(!victim->is_dead && victim->shield){
+			victim->shield = FALSE;
+			victim->shield_frames = BOMB_EXPLOSION_FRAMES;
 			continue;
 		}
 		if(!victim->is_dead){
@@ -322,23 +363,17 @@ void function_around_bomb(BOARD *board, BOMB *bomb, void *parameters,
 	int x, y, counter_pos;
 
 	counter_pos = 0;
-	// Center
 	(*function)(board, bomb, bomb->y, bomb->x, counter_pos, CENTER, parameters);
 
-	// Top
 	counter_pos = 1;
 	for(y = bomb->y - 1; counter_pos <= bomb->power; y--){
 		y = (y < 0) ? (board->l_size - 1) : y;
-		// Call the special function here that require to go in the 4 directions of the bomb such as:
-		// render bomb, explode_around and handle_damages.
-		// If the function should stop in that direction.
 		if(! (*function)(board, bomb, y, bomb->x, counter_pos, UP, parameters)){
 			break;
 		}
 		counter_pos++;
 	}
 
-	// Bottom
 	counter_pos = 1;
 	for(y = bomb->y + 1; counter_pos <= bomb->power; y++){
 		y = (y == board->l_size) ? 0 : y;
@@ -348,7 +383,6 @@ void function_around_bomb(BOARD *board, BOMB *bomb, void *parameters,
 		counter_pos++;
 	}
 
-	// Left
 	counter_pos = 1;
 	for(x = bomb->x - 1; counter_pos <= bomb->power; x--){
 		x = (x < 0) ? (board->c_size - 1): x;
@@ -358,7 +392,6 @@ void function_around_bomb(BOARD *board, BOMB *bomb, void *parameters,
 		counter_pos++;
 	}
 
-	// Right
 	counter_pos = 1;
 	for(x = bomb->x + 1; counter_pos <= bomb->power; x++){
 		x = (x == board->c_size) ? 0 : x;

@@ -8,6 +8,8 @@
 
 #define WIDTH 480
 #define HEIGHT 480
+#define HUD_HEIGHT 32
+#define FRAME_HEIGHT (HEIGHT + HUD_HEIGHT)
 #define BOARD_SIZE 20
 #define NB_BOMBERMAN 4
 
@@ -25,7 +27,7 @@ typedef struct {
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL *frame;
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL *scenery;
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL *target;
-  UINTN x, y;
+  UINTN x, y, present_height;
   UINT32 originalMode;
 } RENDERER;
 
@@ -35,8 +37,11 @@ VOID CloseRenderer(RENDERER *renderer);
 VOID DrawSprite(RENDERER *renderer, CONST TEXTURE *texture, CONST RECT *src, CONST RECT *dst);
 VOID DrawSpriteEx(RENDERER *renderer, CONST TEXTURE *texture, CONST RECT *src, CONST RECT *dst,
                   int angle, CONST POINT *center, SPRITE_FLIP flip);
-/* Draw a translucent ring of `thickness` pixels around `rect` (cheat feedback). */
 VOID DrawAura(RENDERER *renderer, CONST RECT *rect, UINT32 rgb, UINT8 alpha, int thickness);
+VOID DrawPanel(RENDERER *renderer, CONST RECT *rect, UINT32 rgb);
+VOID DrawHudText(RENDERER *renderer, int x, int y, CONST CHAR8 *text, UINT32 rgb);
+VOID DrawBonusBadge(RENDERER *renderer, int x, int y, CHAR8 label, UINT32 rgb);
+VOID DrawSaveNotice(RENDERER *renderer, CONST CHAR8 *message);
 BOOLEAN RectsIntersect(CONST RECT *a, CONST RECT *b);
 
 extern CONST TEXTURE SpriteSheet;

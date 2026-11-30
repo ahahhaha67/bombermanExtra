@@ -1,9 +1,3 @@
-/*
- * bomberman.h
- *
- *  Created on: 17 nov. 2016
- *      Author: Jean-Hugo
- */
 #include "Game.h"
 
 #ifndef BOMBERMAN_H_
@@ -18,8 +12,8 @@ struct BOMBERMAN{
     int x_goal, y_goal;
     DIRECTION direction;
     BOOLEAN move_down, move_left, move_right, move_up, is_dead;
-    /* Cheat: an immortal bomberman ignores explosions. See CHEATS.md. */
-    BOOLEAN immortal;
+    BOOLEAN immortal, shield, kick, remote_control;
+    UINT8 shield_frames;
     RECT sprite;
     RECT hitbox;
 };
@@ -40,4 +34,4 @@ int from_pixel_to_grid_coord(BOARD *board, float pos, int fwidth);
 int hitbox_collide(BOARD *board, BOMBERMAN *bomberman, float next_y, float next_x,
 		int next_y_in_tab, int next_x_in_tab);
 
-#endif /* BOMBERMAN_H_ */
+#endif

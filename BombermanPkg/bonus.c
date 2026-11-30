@@ -1,11 +1,5 @@
 #include "Game.h"
 
-/*
- * bonus.c
- *
- *  Created on: 19 mars 2017
- *      Author: Jean-Hugo
- */
 
 #include "board.h"
 #include "bomb.h"
@@ -16,7 +10,6 @@
 void apply_bonus_on_bomberman(BOARD *board, int y, int x, BOMBERMAN *bomberman)
 {
 
-	// Remove the malus if there is any.
 	if(bomberman->speed == 1.0f){
 		bomberman->speed = 1.5f;
 	}
@@ -38,12 +31,20 @@ void apply_bonus_on_bomberman(BOARD *board, int y, int x, BOMBERMAN *bomberman)
 	case MALUS:
 		bomberman->speed = 1.0f;
 		break;
+	case SHIELD:
+		bomberman->shield = TRUE;
+		break;
+	case KICK:
+		bomberman->kick = TRUE;
+		break;
+	case REMOTE:
+		bomberman->remote_control = TRUE;
+		break;
 	case MAXPOWER:
 		bomberman->bomb_power = BOMB_MAX_POWER(board->c_size);
 		break;
 	}
 
-	// Remove the bonus from the map.
 	FreePool(board->grid[y][x].bonus);
 	board->scenery_dirty = TRUE;
 	board->grid[y][x].bonus = NULL;
@@ -59,7 +60,7 @@ void init_bonus(BONUS *bonus, CONST ASSETS *assets, BONUS_TYPE type)
 		[MALUS] = &assets->malus,
 	};
 	bonus->type = type;
-	bonus->sprite = *sprites[type];
+	bonus->sprite = type < SHIELD ? *sprites[type] : (RECT){0};
 }
 
 void spawn_bonus(BOARD *board, ASSETS *assets, int y, int x){
@@ -72,11 +73,13 @@ void spawn_bonus(BOARD *board, ASSETS *assets, int y, int x){
 	}
 
 	alea = GameRandom()%100;
-	if(alea < 10){
+	if(alea < 30){
+		type = SHIELD + alea / 10;
+	} else if(alea < 37){
 		type = MALUS;
-	} else if(alea < 30){
+	} else if(alea < 53){
 		type = MORESPEED;
-	} else if(alea < 60){
+	} else if(alea < 75){
 		type = MOREBOMB;
 	} else if(alea < 95){
 		type = MOREPOWER;

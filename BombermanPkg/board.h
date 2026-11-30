@@ -32,5 +32,6 @@ BOOLEAN update_board(GRAPHIC_PARAM *g_param, BOARD *board, BOMBERMAN *bomberman)
 void update_cell(BOARD *board, GRAPHIC_PARAM *g_param, int y, int x);
 void display_board(GRAPHIC_PARAM *g_param, BOARD *board, BOMBERMAN *bomberman);
 void display_scenery(GRAPHIC_PARAM *g_param, BOARD *board);
+void display_player_hud(RENDERER *renderer, CONST BOMBERMAN *players);
 void display_status(GRAPHIC_PARAM *g_param, BOOLEAN paused, BOOLEAN game_over);
-#endif // GRID_H_INCLUDED
+#endif

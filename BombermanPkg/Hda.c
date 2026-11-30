@@ -5,7 +5,6 @@
 #include <Library/UefiBootServicesTableLib.h>
 #include <Protocol/PciIo.h>
 
-/* Intel High Definition Audio registers. This backend targets the QEMU codec. */
 #define HDA_GCAP       0x00
 #define HDA_GCTL       0x08
 #define HDA_STATESTS   0x0e
@@ -31,7 +30,7 @@
 
 #define QEMU_VENDOR    0x1af4
 #define HDA_STREAM_TAG 1
-#define PCM_FORMAT     0x4011  /* 44.1 kHz, signed 16-bit stereo */
+#define PCM_FORMAT     0x4011
 
 typedef struct {
   UINT64 address;
@@ -102,7 +101,6 @@ static BOOLEAN PrepareCodec(VOID)
     if (!CodecVerb(codec, 0, 0xf0000, &id) || (id >> 16) != QEMU_VENDOR) {
       continue;
     }
-    // QEMU attaches the output converter at node 2 on its HDA codecs.
     return CodecVerb(codec, 2, 0x20000 | PCM_FORMAT, NULL) &&
            CodecVerb(codec, 2, 0x70600 | (HDA_STREAM_TAG << 4), NULL) &&
            CodecVerb(codec, 2, 0x3b04a, NULL);

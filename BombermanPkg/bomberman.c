@@ -1,11 +1,5 @@
 #include "Game.h"
 
-/*
- * bomberman.c
- *
- *  Created on: 17 nov. 2016
- *      Author: Jean-Hugo
- */
 #include "board.h"
 #include "bomberman.h"
 #include "bomb.h"
@@ -38,8 +32,8 @@ void update_bomberman(BOARD *board, BOMBERMAN *bomberman)
 		x = from_pixel_to_grid_coord(board, bomberman->x, 1);
 		y = from_pixel_to_grid_coord(board, bomberman->y, 0);
 
-		// Walking on a bonus.
-		if(board->grid[y][x].bonus != NULL){
+		BONUS *bonus = board->grid[y][x].bonus;
+		if(bonus != NULL && (bomberman->id == 0 || bonus->type < SHIELD)){
 			AudioPlayEffect(BonusSound);
 			apply_bonus_on_bomberman(board, y, x, bomberman);
 		}
@@ -48,23 +42,20 @@ void update_bomberman(BOARD *board, BOMBERMAN *bomberman)
 
 void render_bomberman(RENDERER *renderer, BOMBERMAN *bomberman, CONST TEXTURE *spritesheet, RECT *draw_pos)
 {
-	//Render sprite
 	draw_pos->w = 24;
 	draw_pos->h = 24;
 	draw_pos->x = ((int)bomberman->x) - (draw_pos->w/2);
 	draw_pos->y = ((int)bomberman->y) - (draw_pos->h/2 + SPRITE_SHIFT);
 
-	// Cheat: a pulsing shield marks an immortal bomberman.
-	if(bomberman->immortal){
+	if(bomberman->immortal || bomberman->shield || bomberman->shield_frames != 0){
 		RECT aura = {draw_pos->x - AURA_THICKNESS, draw_pos->y - AURA_THICKNESS,
 				draw_pos->w + 2*AURA_THICKNESS, draw_pos->h + 2*AURA_THICKNESS};
 		UINT8 alpha = (UINT8)(100 + 130 * ((GameTicks() / ANIMATION_SPEED) & 1));
-		DrawAura(renderer, &aura, AURA_RGB, alpha, AURA_THICKNESS);
+		DrawAura(renderer, &aura, bomberman->immortal ? AURA_RGB : 0xFFC050, alpha, AURA_THICKNESS);
 	}
 
 	DrawSprite(renderer, spritesheet, &bomberman->sprite, draw_pos);
 
-	// Render the bomberman on the other side of the screen if he is outboud.
 	if(draw_pos->x + (bomberman->sprite.w) > WIDTH){
 		draw_pos->x =  - bomberman->sprite.w + (draw_pos->x + bomberman->sprite.w)% WIDTH;
 		DrawSprite(renderer, spritesheet, &bomberman->sprite, draw_pos);
@@ -91,9 +82,7 @@ int hitbox_collide(BOARD *board, BOMBERMAN *bomberman, float next_y, float next_
 {
 	int next_row, next_col;
 
-	// We check the 3 closest cells in the direction of the bomberman.
 
-	// Update the hithox to the next position.
 	bomberman->hitbox.y = (int) (((int)next_y) - bomberman->hitbox.h/2);
 	bomberman->hitbox.x = (int) (((int)next_x) - bomberman->hitbox.w/2);
 
@@ -105,7 +94,6 @@ int hitbox_collide(BOARD *board, BOMBERMAN *bomberman, float next_y, float next_
 		coll.y = next_row * (HEIGHT/board->l_size);
 		coll.x = next_x_in_tab * (WIDTH/board->c_size);
 
-		// Check map wrapping
 		if(bomberman->hitbox.y + bomberman->hitbox.h >= HEIGHT){
 			bomberman->hitbox.y = 0;
 		}
@@ -132,7 +120,6 @@ int hitbox_collide(BOARD *board, BOMBERMAN *bomberman, float next_y, float next_
 		coll.x = next_col * (WIDTH/board->c_size);
 		coll.y = next_y_in_tab * (HEIGHT/board->l_size);
 
-		// Check map wrapping
 		if(bomberman->hitbox.x <= 0){
 			bomberman->hitbox.x = WIDTH - bomberman->hitbox.w;
 		}
@@ -159,7 +146,6 @@ int hitbox_collide(BOARD *board, BOMBERMAN *bomberman, float next_y, float next_
 		coll.x = next_col * (WIDTH/board->c_size);
 		coll.y = next_y_in_tab * (HEIGHT/board->l_size);
 
-		// Check map wrapping
 		if(bomberman->hitbox.x + bomberman->hitbox.w >= WIDTH){
 			bomberman->hitbox.x = 0;
 		}
@@ -186,7 +172,6 @@ int hitbox_collide(BOARD *board, BOMBERMAN *bomberman, float next_y, float next_
 		coll.y = next_row * (HEIGHT/board->l_size);
 		coll.x = next_x_in_tab * (WIDTH/board->c_size);
 
-		// Check map wrapping
 		if(bomberman->hitbox.y <= 0){
 			bomberman->hitbox.y = HEIGHT - bomberman->hitbox.h;
 		}
@@ -230,14 +215,9 @@ int can_go_over(BOARD *board, BOMBERMAN *bomberman, float next_y, float next_x,
 		return 0;
 	}
 
-	// If the player is already on a bomb
-	if(board->grid[y][x].bomb != NULL){
-		// He can only move on this bomb or to a free cell.
-		return (board->grid[next_y_in_tab][next_x_in_tab].bomb == board->grid[y][x].bomb) ||
-				board->grid[next_y_in_tab][next_x_in_tab].bomb == NULL;
-	} else {
-		return board->grid[next_y_in_tab][next_x_in_tab].bomb == NULL;
-	}
+	BOMB *bomb = board->grid[next_y_in_tab][next_x_in_tab].bomb;
+	return bomb == NULL || bomb == board->grid[y][x].bomb ||
+			(bomberman->kick && kick_bomb(board, bomb, bomberman->direction));
 }
 
 void update_position(BOARD *board, BOMBERMAN *bomberman)
@@ -305,11 +285,11 @@ int from_pixel_to_grid_coord(BOARD *board, float pos, int fwidth)
 	int ret;
 	if(fwidth){
 		ret = (int)(pos /(WIDTH/board->c_size));
-		return ret;// < board->c_size ? ret :  board->c_size - 1;
+		return ret;
 	}
 	else {
 		ret = (int)(pos /(HEIGHT/board->l_size));
-		return ret;// <  board->l_size ? ret :  board->l_size - 1;
+		return ret;
 	}
 }
 
@@ -335,7 +315,6 @@ void update_bomberman_animation(BOMBERMAN *bomberman)
 
 	if(bomberman->is_dead){
 
-		// Do not loop stop at the last frame.
 		if(bomberman->sprite.x < 192 + (FRAME_PER_DEAD_ANIMATION - 1 )* bomberman->sprite.w ){
 			sprite_index = (GameTicks() / DEATH_ANIMATION_SPEED) % FRAME_PER_DEAD_ANIMATION;
 			bomberman->sprite.x = 192 + (sprite_index * bomberman->sprite.w);
@@ -384,6 +363,8 @@ void reset_bomberman(BOMBERMAN *bomberman, BOARD *board)
 
 		bomberman[i].is_dead = FALSE;
 		bomberman[i].immortal = FALSE;
+		bomberman[i].shield = bomberman[i].kick = bomberman[i].remote_control = FALSE;
+		bomberman[i].shield_frames = 0;
 		bomberman[i].sprite.w = 16;
 		bomberman[i].sprite.h = 24;
 		bomberman[i].sprite.x = 0;

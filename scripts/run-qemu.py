@@ -7,6 +7,7 @@ import tempfile
 
 PROJECT = Path(__file__).resolve().parents[1]
 ESP = PROJECT / "esp"
+VARIABLES_DIR = PROJECT / ".edk-build"
 FIRMWARE_NAMES = ("edk2-x86_64-code.fd", "edk2-i386-vars.fd")
 
 
@@ -53,10 +54,17 @@ def main() -> int:
 
     qemu = Path(executable)
     firmware = find_firmware(qemu)
-    with tempfile.TemporaryDirectory(prefix="bomberman-qemu-") as temporary:
-        variables = Path(temporary) / FIRMWARE_NAMES[1]
-        shutil.copyfile(firmware / FIRMWARE_NAMES[1], variables)
-        return subprocess.run(make_command(qemu, firmware, ESP, variables), check=False).returncode
+    VARIABLES_DIR.mkdir(exist_ok=True)
+    variables = VARIABLES_DIR / FIRMWARE_NAMES[1]
+    if not variables.exists():
+        with tempfile.TemporaryDirectory(dir=VARIABLES_DIR) as temporary:
+            initial = Path(temporary) / variables.name
+            shutil.copyfile(firmware / variables.name, initial)
+            try:
+                variables.hardlink_to(initial)
+            except FileExistsError:
+                pass
+    return subprocess.run(make_command(qemu, firmware, ESP, variables), check=False).returncode
 
 
 if __name__ == "__main__":

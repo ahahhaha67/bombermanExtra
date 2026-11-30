@@ -230,6 +230,7 @@ OBJECT_FILES =  \
     $(OUTPUT_DIR)/Graphics.obj \
     $(OUTPUT_DIR)/Hda.obj \
     $(OUTPUT_DIR)/Main.obj \
+    $(OUTPUT_DIR)/Save.obj \
     $(OUTPUT_DIR)/ai.obj \
     $(OUTPUT_DIR)/assets.obj \
     $(OUTPUT_DIR)/board.obj \
@@ -385,6 +386,11 @@ $(OUTPUT_DIR)/AutoGen.obj : $(MAKE_FILE)
 $(OUTPUT_DIR)/AutoGen.obj : $(DEBUG_DIR)/AutoGen.h
 $(OUTPUT_DIR)/AutoGen.obj : $(DEBUG_DIR)/AutoGen.c
 	"$(CC)" $(DEPS_FLAGS) $(CC_FLAGS) -c -o /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/./AutoGen.obj $(INC) /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/DEBUG/AutoGen.c
+
+$(OUTPUT_DIR)/Save.obj : $(MAKE_FILE)
+$(OUTPUT_DIR)/Save.obj : $(DEBUG_DIR)/AutoGen.h
+$(OUTPUT_DIR)/Save.obj : $(WORKSPACE)/BombermanPkg/Save.c
+	"$(CC)" $(DEPS_FLAGS) $(CC_FLAGS) -c -o /Users/ivankrivosapov/Desktop/Bomberman-VSCode/Build/Bomberman/RELEASE_CLANGPDB/X64/BombermanPkg/Bomberman/OUTPUT/./Save.obj $(INC) /Users/ivankrivosapov/Desktop/Bomberman-VSCode/BombermanPkg/Save.c
 
 $(OUTPUT_DIR)/EmbeddedArt.obj : $(MAKE_FILE)
 $(OUTPUT_DIR)/EmbeddedArt.obj : $(DEBUG_DIR)/AutoGen.h

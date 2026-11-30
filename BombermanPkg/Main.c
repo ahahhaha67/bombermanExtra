@@ -13,7 +13,6 @@
 #include "bomberman.h"
 #include "graphic_param.h"
 
-// The COFF compiler emits this marker when using floating-point game coordinates.
 #if defined(_MSC_VER)
 __attribute__((used)) int _fltused = 0;
 #endif
@@ -22,7 +21,7 @@ __attribute__((used)) int _fltused = 0;
 #define MOVE_FRAMES 5
 #define SAVE_NOTICE_FRAMES 120
 
-static ROUND_STATE round = { .random_state = 1, .move_direction = NONE };
+static ROUND_STATE round = {.random_state = 1, .move_direction = NONE};
 
 UINT32 GameTicks(VOID)
 {
@@ -41,13 +40,15 @@ static void SeedRandom(VOID)
 {
   EFI_TIME time;
   UINT32 seed = (UINT32)AsmReadTsc();
-  if (!EFI_ERROR(gRT->GetTime(&time, NULL))) {
+  if (!EFI_ERROR(gRT->GetTime(&time, NULL)))
+  {
     seed ^= (UINT32)time.Minute << 24 | (UINT32)time.Second << 16 | time.Nanosecond;
   }
   round.random_state = seed == 0 ? 1 : seed;
 }
 
-typedef enum {
+typedef enum
+{
   RoundContinue,
   RoundQuit,
   RoundRestart,
@@ -57,11 +58,16 @@ typedef enum {
 
 static DIRECTION ReadDirection(CONST EFI_INPUT_KEY *key)
 {
-  switch (key->ScanCode) {
-    case SCAN_UP:    return UP;
-    case SCAN_DOWN:  return DOWN;
-    case SCAN_LEFT:  return LEFT;
-    case SCAN_RIGHT: return RIGHT;
+  switch (key->ScanCode)
+  {
+  case SCAN_UP:
+    return UP;
+  case SCAN_DOWN:
+    return DOWN;
+  case SCAN_LEFT:
+    return LEFT;
+  case SCAN_RIGHT:
+    return RIGHT;
   }
   return NONE;
 }
@@ -70,56 +76,80 @@ static ROUND_ACTION UpdateInput(BOARD *board, BOMBERMAN *player)
 {
   EFI_INPUT_KEY key;
   ROUND_ACTION action = RoundContinue;
-  while (!EFI_ERROR(gST->ConIn->ReadKeyStroke(gST->ConIn, &key))) {
-    if (key.ScanCode == SCAN_F10 || key.UnicodeChar == L'q' || key.UnicodeChar == L'Q') {
+  while (!EFI_ERROR(gST->ConIn->ReadKeyStroke(gST->ConIn, &key)))
+  {
+    if (key.UnicodeChar == L'q' || key.UnicodeChar == L'Q')
+    {
       return RoundQuit;
     }
-    if (key.ScanCode == SCAN_ESC) {
+    if (key.ScanCode == SCAN_ESC)
+    {
       return RoundRestart;
     }
-    if (key.ScanCode == SCAN_F5) {
+    if (key.UnicodeChar == L's' || key.UnicodeChar == L'S')
+    {
       action = RoundSave;
       break;
     }
-    if (key.ScanCode == SCAN_F9) {
+    if (key.UnicodeChar == L'l' || key.UnicodeChar == L'L')
+    {
       action = RoundLoad;
       break;
     }
 
-    if (key.UnicodeChar == L'p' || key.UnicodeChar == L'P') {
-      if (!round.game_over) {
+    if (key.UnicodeChar == L'p' || key.UnicodeChar == L'P')
+    {
+      if (!round.game_over)
+      {
         round.paused = !round.paused;
         AudioPause(round.paused);
       }
-    } else if (key.UnicodeChar == L'`' || key.UnicodeChar == L'~' ||
-               key.UnicodeChar == (CHAR16)0x0451 || key.UnicodeChar == (CHAR16)0x0401) {
-      // Cheat: toggle the immortality of the human player ("yo" / backtick key).
-      // 0x0451 and 0x0401 are the Cyrillic letters reported by RU-layout firmware.
+    }
+    else if (key.UnicodeChar == L'`' || key.UnicodeChar == L'~' ||
+             key.UnicodeChar == (CHAR16)0x0451 || key.UnicodeChar == (CHAR16)0x0401)
+    {
       player->immortal = !player->immortal;
-    } else if (!*pause && !game_over && !player->is_dead) {
-      if (direction != NONE) {
+    }
+    else if (!round.paused && !round.game_over && !player->is_dead)
+    {
+      DIRECTION direction = ReadDirection(&key);
+      if (direction != NONE)
+      {
         round.move_direction = direction;
         round.move_until = round.elapsed_frames + MOVE_FRAMES;
-      } else if (key.UnicodeChar == L' ' && can_drop_bomb(board, player)) {
+      }
+      else if (key.UnicodeChar == L' ' && can_drop_bomb(board, player))
+      {
         drop_bomb(board, player);
-      } else if ((key.UnicodeChar == L'b' || key.UnicodeChar == L'B') &&
-                 can_drop_bomb(board, player)) {
+      }
+      else if ((key.UnicodeChar == L'b' || key.UnicodeChar == L'B') &&
+               can_drop_bomb(board, player))
+      {
         drop_super_bomb(board, player);
+      }
+      else if (key.UnicodeChar == L'x' || key.UnicodeChar == L'X')
+      {
+        drop_remote_bomb(board, player);
+      }
+      else if (player->remote_control && (key.UnicodeChar == L'r' || key.UnicodeChar == L'R'))
+      {
+        detonate_remote_bombs(board, player);
       }
     }
   }
 
-  // The UEFI console reports key presses and repeats without key-up events.
   DIRECTION movement = NONE;
   if (!round.paused && !round.game_over && !player->is_dead &&
-      (INT32)(round.move_until - round.elapsed_frames) > 0) {
+      (INT32)(round.move_until - round.elapsed_frames) > 0)
+  {
     movement = round.move_direction;
   }
-  player->move_up    = movement == UP;
-  player->move_down  = movement == DOWN;
-  player->move_left  = movement == LEFT;
+  player->move_up = movement == UP;
+  player->move_down = movement == DOWN;
+  player->move_left = movement == LEFT;
   player->move_right = movement == RIGHT;
-  if (movement != NONE) {
+  if (movement != NONE)
+  {
     player->direction = movement;
   }
   return action;
@@ -140,10 +170,10 @@ static void ResetGame(BOARD *board, BOMBERMAN *players, ASSETS *assets)
 
 EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
 {
-  RENDERER renderer = { 0 };
-  ASSETS assets = { 0 };
-  RECT draw = { 0 };
-  GRAPHIC_PARAM graphics = { &renderer, &assets, &draw };
+  RENDERER renderer = {0};
+  ASSETS assets = {0};
+  RECT draw = {0};
+  GRAPHIC_PARAM graphics = {&renderer, &assets, &draw};
   BOARD *board = NULL;
   BOMBERMAN *players = NULL;
   EFI_EVENT frame = NULL;
@@ -153,7 +183,8 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
   UINTN index;
 
   EFI_STATUS status = InitRenderer(&renderer, system->ConsoleOutHandle);
-  if (EFI_ERROR(status)) {
+  if (EFI_ERROR(status))
+  {
     goto done;
   }
   system->ConOut->EnableCursor(system->ConOut, FALSE);
@@ -161,7 +192,8 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
   init_assets(&assets);
   board = alloc_board();
   players = alloc_bomberman();
-  if (board == NULL || players == NULL) {
+  if (board == NULL || players == NULL)
+  {
     status = EFI_OUT_OF_RESOURCES;
     goto done;
   }
@@ -169,88 +201,109 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
   SeedRandom();
   AudioInit(image);
   status = gBS->CreateEvent(EVT_TIMER, TPL_APPLICATION, NULL, NULL, &frame);
-  if (EFI_ERROR(status)) {
+  if (EFI_ERROR(status))
+  {
     goto done;
   }
   status = gBS->SetTimer(frame, TimerPeriodic, FRAME_PERIOD_100NS);
-  if (EFI_ERROR(status)) {
+  if (EFI_ERROR(status))
+  {
     goto done;
   }
 
   ResetGame(board, players, &assets);
-  for (;;) {
+  for (;;)
+  {
     ROUND_ACTION action = UpdateInput(board, players);
-    if (action == RoundQuit) {
+    if (action == RoundQuit)
+    {
       break;
     }
 
-    switch (action) {
-      case RoundRestart:
-        ResetGame(board, players, &assets);
-        notice_frames = 0;
-        break;
-      case RoundSave:
-        notice = EFI_ERROR(SaveRound(board, players, &assets, &round)) ? "SAVE FAILED" : "SAVED";
-        notice_frames = SAVE_NOTICE_FRAMES;
-        break;
-      case RoundLoad: {
-        EFI_STATUS load_status = LoadRound(&board, &players, &assets, &round);
-        if (load_status == EFI_NOT_FOUND) {
-          notice = "NO SAVE";
-        } else if (EFI_ERROR(load_status)) {
-          notice = "LOAD FAILED";
-        } else {
-          AudioRestart(round.music_track);
-          AudioPause(round.paused);
-          if (round.game_over) {
-            AudioFade();
-          }
-          notice = "LOADED";
-        }
-        notice_frames = SAVE_NOTICE_FRAMES;
-        break;
+    switch (action)
+    {
+    case RoundRestart:
+      ResetGame(board, players, &assets);
+      notice_frames = 0;
+      break;
+    case RoundSave:
+      notice = EFI_ERROR(SaveRound(board, players, &assets, &round)) ? "SAVE FAILED" : "SAVED";
+      notice_frames = SAVE_NOTICE_FRAMES;
+      break;
+    case RoundLoad:
+    {
+      EFI_STATUS load_status = LoadRound(&board, &players, &assets, &round);
+      if (load_status == EFI_NOT_FOUND)
+      {
+        notice = "NO SAVE";
       }
-      default:
-        break;
+      else if (EFI_ERROR(load_status))
+      {
+        notice = "LOAD FAILED";
+      }
+      else
+      {
+        AudioRestart(round.music_track);
+        AudioPause(round.paused);
+        if (round.game_over)
+        {
+          AudioFade();
+        }
+        notice = "LOADED";
+      }
+      notice_frames = SAVE_NOTICE_FRAMES;
+      break;
+    }
+    default:
+      break;
     }
 
     display_board(&graphics, board, players);
-    if (!round.paused && !round.game_over && update_board(&graphics, board, players)) {
+    if (!round.paused && !round.game_over && update_board(&graphics, board, players))
+    {
       round.game_over = TRUE;
       AudioFade();
     }
     display_status(&graphics, round.paused, round.game_over);
-    if (notice_frames != 0) {
+    display_player_hud(&renderer, players);
+    if (notice_frames != 0)
+    {
       DrawSaveNotice(&renderer, notice);
       --notice_frames;
     }
     status = Present(&renderer);
-    if (EFI_ERROR(status)) {
+    if (EFI_ERROR(status))
+    {
       break;
     }
     AudioUpdate();
     status = gBS->WaitForEvent(1, &frame, &index);
-    if (EFI_ERROR(status)) {
+    if (EFI_ERROR(status))
+    {
       break;
     }
     ++round.elapsed_frames;
   }
 
 done:
-  if (frame != NULL) {
+  if (frame != NULL)
+  {
     gBS->CloseEvent(frame);
   }
   AudioClose();
-  if (board != NULL) {
+  if (board != NULL)
+  {
     free_board(board);
   }
-  if (players != NULL) {
+  if (players != NULL)
+  {
     free_bomberman(players);
   }
   CloseRenderer(&renderer);
   system->ConOut->ClearScreen(system->ConOut);
   system->ConOut->EnableCursor(system->ConOut, cursor);
-  if (EFI_ERROR(status)) {
+  if (EFI_ERROR(status))
+  {
     system->ConOut->OutputString(system->ConOut, L"Bomberman could not start or continue. A UEFI graphics console is required.\r\n");
   }
   return status;

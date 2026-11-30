@@ -1,6 +1,3 @@
-/*
- * Sprite coordinates from the original Bomberman by Jean-Hugo.
- */
 #include "assets.h"
 
 void init_assets(ASSETS *assets)

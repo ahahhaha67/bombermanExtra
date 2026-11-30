@@ -7,7 +7,10 @@
 #include "bonus.h"
 
 #define SAVE_SIGNATURE SIGNATURE_32('B', 'M', 'S', 'V')
-#define SAVE_VERSION 1
+#define SAVE_VERSION 2
+#define MIN_SAVE_VERSION 1
+#define EXPLODED_FLAG BIT0
+#define REMOTE_BOMB_FLAG BIT1
 #define SAVE_ATTRIBUTES (EFI_VARIABLE_NON_VOLATILE | EFI_VARIABLE_BOOTSERVICE_ACCESS)
 
 #define MOVE_DOWN_FLAG BIT0
@@ -15,14 +18,16 @@
 #define MOVE_RIGHT_FLAG BIT2
 #define MOVE_UP_FLAG BIT3
 #define DEAD_FLAG BIT4
-#define PLAYER_FLAGS (MOVE_DOWN_FLAG | MOVE_LEFT_FLAG | MOVE_RIGHT_FLAG | MOVE_UP_FLAG | DEAD_FLAG)
+#define IMMORTAL_FLAG BIT5
+#define SHIELD_FLAG BIT6
+#define KICK_FLAG BIT7
+#define REMOTE_CONTROL_FLAG BIT0
 
 static EFI_GUID save_guid = { 0xd7f00e87, 0xb454, 0x40b4, { 0xab, 0x0f, 0x55, 0xcf, 0xec, 0x06, 0x12, 0x57 } };
 static CHAR16 save_name[] = L"BombermanRound";
 
-// Save records contain no live pointers. Owner and bonus indexes are one-based so zero means empty.
 typedef struct {
-  UINT8 owner, power, timer, exploded, up, down, left, right, sprite_x;
+  UINT8 owner, power, timer, flags, up, down, left, right, sprite_x;
 } SAVED_BOMB;
 
 typedef struct {
@@ -35,7 +40,7 @@ typedef struct {
   INT32 bomb_left;
   INT16 x_goal, y_goal;
   UINT16 sprite_x;
-  UINT8 bomb_power, direction, flags;
+  UINT8 bomb_power, direction, flags, abilities, shield_frames;
 } SAVED_PLAYER;
 
 typedef struct {
@@ -49,11 +54,12 @@ typedef struct {
 } SAVED_ROUND;
 
 STATIC_ASSERT(sizeof(float) == sizeof(UINT32), "Save format needs 32-bit floats");
+STATIC_ASSERT(sizeof(SAVED_PLAYER) == 28, "Save layout must support version 1");
 STATIC_ASSERT(sizeof(SAVED_ROUND) < 8192, "Save must fit in one OVMF variable");
 
 static BOOLEAN ValidRound(CONST SAVED_ROUND *save)
 {
-  if (save->signature != SAVE_SIGNATURE || save->version != SAVE_VERSION ||
+  if (save->signature != SAVE_SIGNATURE || (save->version < MIN_SAVE_VERSION || save->version > SAVE_VERSION) ||
       save->board_size != BOARD_SIZE || save->random_state == 0 ||
       save->move_direction < NONE || save->move_direction > UP ||
       save->music_track > 1 || save->paused > 1 || save->game_over > 1 ||
@@ -67,7 +73,10 @@ static BOOLEAN ValidRound(CONST SAVED_ROUND *save)
     if (!(p->x >= 0 && p->x < WIDTH && p->y >= 0 && p->y < HEIGHT &&
           p->speed >= 1.0f && p->speed <= 3.0f) ||
         p->x_goal < -1 || p->x_goal >= WIDTH || p->y_goal < -1 || p->y_goal >= HEIGHT ||
-        p->direction > UP || (p->flags & ~PLAYER_FLAGS) != 0 ||
+        p->direction > UP ||
+        (save->version == 1 && (p->flags & (SHIELD_FLAG | KICK_FLAG)) != 0) ||
+        (save->version >= 2 && ((p->abilities & ~REMOTE_CONTROL_FLAG) != 0 ||
+                               p->shield_frames > BOMB_EXPLOSION_FRAMES)) ||
         p->bomb_left < 0 || p->bomb_left > BOARD_SIZE * BOARD_SIZE + 3 ||
         p->bomb_power == 0 || p->bomb_power > BOMB_MAX_POWER(BOARD_SIZE) ||
         p->sprite_x > 240 || p->sprite_x % 16 != 0) {
@@ -79,12 +88,12 @@ static BOOLEAN ValidRound(CONST SAVED_ROUND *save)
     for (int x = 0; x < BOARD_SIZE; ++x) {
       CONST SAVED_CELL *cell = &save->cells[y][x];
       CONST SAVED_BOMB *bomb = &cell->bomb;
-      if (cell->type > WALL_BREAKABLE || cell->bonus > MALUS + 1 || bomb->owner > NB_BOMBERMAN) {
+      if (cell->type > WALL_BREAKABLE || cell->bonus > (save->version >= 2 ? REMOTE : MALUS) + 1 || bomb->owner > NB_BOMBERMAN) {
         return FALSE;
       }
       if (bomb->owner != 0 &&
-          (bomb->exploded > 1 || bomb->timer == 0 ||
-           bomb->timer > (bomb->exploded ? BOMB_EXPLOSION_FRAMES : BOMB_FUSE_FRAMES) ||
+          (bomb->flags > (save->version >= 2 ? REMOTE_BOMB_FLAG : EXPLODED_FLAG) || bomb->timer == 0 ||
+           bomb->timer > ((bomb->flags & EXPLODED_FLAG) ? BOMB_EXPLOSION_FRAMES : BOMB_FUSE_FRAMES) ||
            bomb->power == 0 || bomb->power > BOMB_MAX_POWER(BOARD_SIZE) ||
            bomb->up > bomb->power || bomb->down > bomb->power ||
            bomb->left > bomb->power || bomb->right > bomb->power ||
@@ -111,7 +120,12 @@ static VOID CapturePlayer(SAVED_PLAYER *save, CONST BOMBERMAN *player)
                         (player->move_left ? MOVE_LEFT_FLAG : 0) |
                         (player->move_right ? MOVE_RIGHT_FLAG : 0) |
                         (player->move_up ? MOVE_UP_FLAG : 0) |
-                        (player->is_dead ? DEAD_FLAG : 0));
+                        (player->is_dead ? DEAD_FLAG : 0) |
+                        (player->immortal ? IMMORTAL_FLAG : 0) |
+                        (player->shield ? SHIELD_FLAG : 0) |
+                        (player->kick ? KICK_FLAG : 0));
+  save->abilities = player->remote_control ? REMOTE_CONTROL_FLAG : 0;
+  save->shield_frames = player->shield_frames;
 }
 
 static BOOLEAN CaptureCells(SAVED_ROUND *save, CONST BOARD *board, CONST BOMBERMAN *players)
@@ -140,7 +154,7 @@ static BOOLEAN CaptureCells(SAVED_ROUND *save, CONST BOARD *board, CONST BOMBERM
         .owner = (UINT8)(owner + 1),
         .power = (UINT8)bomb->power,
         .timer = (UINT8)bomb->timer,
-        .exploded = bomb->has_explode,
+        .flags = (bomb->has_explode ? EXPLODED_FLAG : 0) | (bomb->remote ? REMOTE_BOMB_FLAG : 0),
         .up = (UINT8)bomb->up,
         .down = (UINT8)bomb->down,
         .left = (UINT8)bomb->left,
@@ -239,6 +253,13 @@ static VOID RestorePlayers(CONST SAVED_ROUND *save, BOARD *board, BOMBERMAN *pla
     player->move_right = (saved->flags & MOVE_RIGHT_FLAG) != 0;
     player->move_up = (saved->flags & MOVE_UP_FLAG) != 0;
     player->is_dead = (saved->flags & DEAD_FLAG) != 0;
+    player->immortal = i == 0 && (saved->flags & IMMORTAL_FLAG) != 0;
+    if (save->version >= 2) {
+      player->shield = (saved->flags & SHIELD_FLAG) != 0;
+      player->kick = (saved->flags & KICK_FLAG) != 0;
+      player->remote_control = (saved->abilities & REMOTE_CONTROL_FLAG) != 0;
+      player->shield_frames = saved->shield_frames;
+    }
     player->sprite.x = saved->sprite_x;
     player->hitbox.x = (int)(player->x - player->hitbox.w / 2);
     player->hitbox.y = (int)(player->y - player->hitbox.h / 2);
@@ -272,10 +293,10 @@ static EFI_STATUS RestoreCells(CONST SAVED_ROUND *save, BOARD *board, BOMBERMAN 
         if (bomb == NULL) {
           return EFI_OUT_OF_RESOURCES;
         }
-        // The saved slot count already includes every bomb on the board.
         ++owner->bomb_left;
         bomb->timer = data->timer;
-        bomb->has_explode = data->exploded;
+        bomb->has_explode = (data->flags & EXPLODED_FLAG) != 0;
+        bomb->remote = (data->flags & REMOTE_BOMB_FLAG) != 0;
         bomb->up = data->up;
         bomb->down = data->down;
         bomb->left = data->left;
